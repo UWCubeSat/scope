@@ -33,18 +33,6 @@ namespace scope {
 constexpr int kDefaultUndistortIterations = 20;
 
 /**
- * The Jacobian of BrownDistort with respect to the undistorted point,
- * d[x', y'] / d[x, y] (paper Eqs. 36-37).
- *
- * @param ideal Undistorted point [x, y] on the normalized image plane.
- * @param camera Supplies the distortion coefficients k1, k2, k3, p1 and p2;
- *               its intrinsics are ignored.
- *
- * @return The 2 x 2 Jacobian.
- */
-found::Mat2 BrownDistortJacobian(const found::Vec2 &ideal, const CameraParameters &camera);
-
-/**
  * Inverts BrownDistort (paper Eq. 6) by Newton's method, starting from the
  * distorted point.
  *

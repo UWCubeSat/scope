@@ -75,7 +75,11 @@ TEST_F(ParserTest, ParsesEveryFlag) {
                           "--max-iterations",
                           "20",
                           "--output-attitudes",
-                          "refined.txt"};
+                          "refined.txt",
+                          "--output-residuals",
+                          "residuals.csv",
+                          "--output-distortion-map",
+                          "map.csv"};
     const int argc = static_cast<int>(sizeof(argv) / sizeof(argv[0]));
 
     RecalibrationOptions options = ParseRecalibrationOptions(argc, const_cast<char **>(argv));
@@ -100,6 +104,8 @@ TEST_F(ParserTest, ParsesEveryFlag) {
     EXPECT_EQ(options.outlierThreshold, DECIMAL(3.5));
     EXPECT_EQ(options.maxIterations, 20);
     EXPECT_EQ(options.outputAttitudesPath, "refined.txt");
+    EXPECT_EQ(options.outputResidualsPath, "residuals.csv");
+    EXPECT_EQ(options.outputDistortionMapPath, "map.csv");
 
     ASSERT_EQ(options.darkFrames.size(), 2u);
     EXPECT_EQ(options.darkFrames[0].image[0], 10);

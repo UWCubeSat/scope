@@ -90,6 +90,18 @@ inline constexpr std::array<const char *, kCameraParameterCount> kCameraParamete
 found::Vec2 BrownDistort(const found::Vec2 &ideal, decimal k1, decimal k2, decimal k3, decimal p1, decimal p2);
 
 /**
+ * The Jacobian of BrownDistort with respect to the undistorted point,
+ * d[x', y'] / d[x, y] (paper Eqs. 36-37).
+ *
+ * @param ideal Undistorted point [x, y] on the normalized image plane.
+ * @param camera Supplies the distortion coefficients k1, k2, k3, p1 and p2;
+ *               its intrinsics are ignored.
+ *
+ * @return The 2 x 2 Jacobian.
+ */
+found::Mat2 BrownDistortJacobian(const found::Vec2 &ideal, const CameraParameters &camera);
+
+/**
  * Converts a LOST attitude into SCOPE's camera-frame convention.
  *
  * LOST and FOUND put the boresight on camera +x, with
