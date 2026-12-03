@@ -56,6 +56,27 @@ inline CameraParameters ProvideCameraParameters(const RecalibrationOptions &opti
 }
 
 /**
+ * Loads the star catalog, with its stars moved to the observation epoch.
+ *
+ * @param options Parsed recalibration options.
+ *
+ * @return The catalog at --observation-epoch.
+ *
+ * @throws std::runtime_error if --observation-epoch is outside kMinEpoch to
+ *         kMaxEpoch, or the catalog cannot be loaded (see LoadBsc).
+ */
+inline Catalog ProvideCatalog(const RecalibrationOptions &options) {
+    // LoadBsc refuses the same epochs, but cannot name the flag.
+    if (!(options.observationEpoch >= kMinEpoch && options.observationEpoch <= kMaxEpoch)) {
+        std::ostringstream message;
+        message << "--observation-epoch must be a Julian year from " << kMinEpoch << " to " << kMaxEpoch << ", not "
+                << options.observationEpoch;
+        throw std::runtime_error(message.str());
+    }
+    return LoadBsc(options.catalogPath, options.observationEpoch);
+}
+
+/**
  * Selects a NoiseFilterAlgorithm implementation for the run.
  *
  * @param options Parsed recalibration options.

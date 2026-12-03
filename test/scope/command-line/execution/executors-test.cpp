@@ -239,6 +239,7 @@ TEST(ExecutorsTest, PrintsCalibrationResult) {
     std::vector<unsigned char> dark = FlatPixels(kWidth, kHeight, 10);
     RecalibrationOptions options;
     options.darkFrames = {MallocImage(kWidth, kHeight, dark)};
+    options.observationEpoch = DECIMAL(2026.5);
     PrimaryScopePipelineExecutor executor =
         MakeExecutor(std::move(options), {}, std::make_unique<FixedResultOptimization>(result));
 
@@ -248,6 +249,7 @@ TEST(ExecutorsTest, PrintsCalibrationResult) {
     const std::string output = testing::internal::GetCapturedStdout();
 
     EXPECT_THAT(output, testing::HasSubstr("converged: yes after 7 iterations\n"));
+    EXPECT_THAT(output, testing::HasSubstr("observation-epoch: 2026.5\n"));
     EXPECT_THAT(output, testing::HasSubstr("focal-length-x: 2543.125 +/- 0.5\n"));
     EXPECT_THAT(output, testing::HasSubstr("alpha: 0.5 +/- 0\n"));
     EXPECT_THAT(output, testing::HasSubstr("focal-length-y: 2541.75 +/- 0\n"));
