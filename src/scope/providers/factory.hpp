@@ -22,7 +22,7 @@ namespace scope {
  */
 inline std::unique_ptr<PrimaryScopePipelineExecutor> CreatePrimaryScopePipelineExecutor(
     RecalibrationOptions &&options) {
-    Catalog catalog = LoadBsc(options.catalogPath, options.catalogEpoch);
+    Catalog catalog = LoadBsc(options.catalogPath, options.observationEpoch);
     std::vector<found::Quaternion> attitudes = ProvideAttitudes(options);
     const CameraParameters camera = ProvideCameraParameters(options);
 

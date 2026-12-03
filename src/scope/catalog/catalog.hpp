@@ -34,8 +34,8 @@ constexpr decimal kBscEpoch = DECIMAL(2000.0);
 
 /// The epochs LoadBsc accepts. The range is there to catch a mistyped epoch,
 /// not because the straight-line proper motion stops holding at its ends.
-constexpr decimal kMinCatalogEpoch = DECIMAL(1900.0);
-constexpr decimal kMaxCatalogEpoch = DECIMAL(2100.0);
+constexpr decimal kMinEpoch = DECIMAL(1900.0);
+constexpr decimal kMaxEpoch = DECIMAL(2100.0);
 
 /**
  * Converts a catalog position to a unit line of sight, moved along the star's
@@ -71,7 +71,7 @@ found::Vec3 PropagateProperMotion(decimal ra, decimal dec, decimal pmRaCosDec, d
  *
  * @param path Path to the catalog file.
  * @param epoch The Julian year to move the stars to, such as 2026.8 for
- *              October 2026, from kMinCatalogEpoch to kMaxCatalogEpoch. The
+ *              October 2026, from kMinEpoch to kMaxEpoch. The
  *              default, kBscEpoch, leaves them as listed.
  *
  * @return The parsed catalog.

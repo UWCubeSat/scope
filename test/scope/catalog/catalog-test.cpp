@@ -86,10 +86,10 @@ TEST(LoadBscTest, ThrowsOnFileThatIsNotACatalog) {
 // A mistyped epoch is refused before it moves the stars by centuries. The
 // catalog has proper motions, so only the range check can refuse an epoch.
 TEST(LoadBscTest, ThrowsOnEpochOutOfRange) {
-    TempFile file("catalog-epoch-range.tsv", "000.000000|+00.000000|1| | 6.00|+0.000|+1.000\n");
+    TempFile file("catalog-range.tsv", "000.000000|+00.000000|1| | 6.00|+0.000|+1.000\n");
 
-    EXPECT_NO_THROW(LoadBsc(file.Path(), kMinCatalogEpoch));
-    EXPECT_NO_THROW(LoadBsc(file.Path(), kMaxCatalogEpoch));
+    EXPECT_NO_THROW(LoadBsc(file.Path(), kMinEpoch));
+    EXPECT_NO_THROW(LoadBsc(file.Path(), kMaxEpoch));
     EXPECT_THROW(LoadBsc(file.Path(), DECIMAL(1899.9)), std::runtime_error);
     EXPECT_THROW(LoadBsc(file.Path(), DECIMAL(2100.1)), std::runtime_error);
     EXPECT_THROW(LoadBsc(file.Path(), DECIMAL(26.9)), std::runtime_error);

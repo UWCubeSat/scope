@@ -202,10 +202,10 @@ TEST(FactoryTest, MissingCatalogThrows) {
 
 // The fixture catalog has no proper motions, so it only fails to load if the
 // epoch reaches the loader.
-TEST(FactoryTest, PassesCatalogEpochToTheLoader) {
+TEST(FactoryTest, PassesObservationEpochToTheLoader) {
     RecalibrationOptions options;
     options.catalogPath = kFixtureCatalog;
-    options.catalogEpoch = DECIMAL(2026.9);
+    options.observationEpoch = DECIMAL(2026.9);
 
     try {
         CreatePrimaryScopePipelineExecutor(std::move(options));
