@@ -32,6 +32,11 @@ using Catalog = std::vector<CatalogStar>;
 /// The epoch of the positions in the Yale Bright Star Catalog, as a Julian year.
 constexpr decimal kBscEpoch = DECIMAL(2000.0);
 
+/// The epochs LoadBsc accepts. Further from the catalog epoch than this, a
+/// straight-line proper motion is no longer a good model.
+constexpr decimal kMinCatalogEpoch = DECIMAL(1900.0);
+constexpr decimal kMaxCatalogEpoch = DECIMAL(2100.0);
+
 /**
  * Converts a catalog position to a unit line of sight, moved along the star's
  * proper motion from the catalog epoch. Axes follow LOST: (ra = 0, dec = 0)
@@ -66,13 +71,14 @@ found::Vec3 PropagateProperMotion(decimal ra, decimal dec, decimal pmRaCosDec, d
  *
  * @param path Path to the catalog file.
  * @param epoch The Julian year to move the stars to, such as 2026.8 for
- *              October 2026. The default, kBscEpoch, leaves them as listed.
+ *              October 2026, from kMinCatalogEpoch to kMaxCatalogEpoch. The
+ *              default, kBscEpoch, leaves them as listed.
  *
  * @return The parsed catalog.
  *
- * @throws std::runtime_error if the file cannot be opened, a line is not a
- *         catalog row, no stars parse, or epoch is not kBscEpoch and no row
- *         has proper motions.
+ * @throws std::runtime_error if epoch is out of range, the file cannot be
+ *         opened, a line is not a catalog row, no stars parse, or epoch is
+ *         not kBscEpoch and no row has proper motions.
  */
 Catalog LoadBsc(const std::string &path, decimal epoch = kBscEpoch);
 

@@ -2,6 +2,7 @@
 
 #include <cstddef>
 
+#include <limits>
 #include <stdexcept>
 #include <string>
 
@@ -77,8 +78,16 @@ TEST(LoadBscTest, ThrowsOnMissingFile) {
     EXPECT_THROW(LoadBsc("test/fixtures/does-not-exist.tsv"), std::runtime_error);
 }
 
-TEST(LoadBscTest, ThrowsWhenNoStarsParse) {
+// The fixture is prose, not catalog rows.
+TEST(LoadBscTest, ThrowsOnFileThatIsNotACatalog) {
     EXPECT_THROW(LoadBsc("test/fixtures/bright-star-catalog-empty.tsv"), std::runtime_error);
+}
+
+// A mistyped epoch is refused before it moves the stars by centuries.
+TEST(LoadBscTest, ThrowsOnEpochOutOfRange) {
+    EXPECT_THROW(LoadBsc(kFixtureCatalog, DECIMAL(26.9)), std::runtime_error);
+    EXPECT_THROW(LoadBsc(kFixtureCatalog, DECIMAL(20261202.0)), std::runtime_error);
+    EXPECT_THROW(LoadBsc(kFixtureCatalog, std::numeric_limits<decimal>::quiet_NaN()), std::runtime_error);
 }
 
 // Proper motion in declination moves a star on the equator straight north.

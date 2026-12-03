@@ -43,6 +43,14 @@ found::Vec3 PropagateProperMotion(decimal ra, decimal dec, decimal pmRaCosDec, d
 }
 
 Catalog LoadBsc(const std::string &path, decimal epoch) {
+    // Catches a mistyped epoch (26.9, a calendar date, NaN), which would
+    // otherwise move every star by centuries of proper motion.
+    if (!(epoch >= kMinCatalogEpoch && epoch <= kMaxCatalogEpoch)) {
+        throw std::runtime_error("LoadBsc: the catalog epoch must be a Julian year from " +
+                                 std::to_string(static_cast<int>(kMinCatalogEpoch)) + " to " +
+                                 std::to_string(static_cast<int>(kMaxCatalogEpoch)));
+    }
+
     std::ifstream file(path);
     if (!file) {
         throw std::runtime_error("LoadBsc: failed to open catalog '" + path + "': " + std::strerror(errno));

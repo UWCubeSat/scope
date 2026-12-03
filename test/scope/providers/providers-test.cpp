@@ -207,7 +207,12 @@ TEST(FactoryTest, PassesCatalogEpochToTheLoader) {
     options.catalogPath = kFixtureCatalog;
     options.catalogEpoch = DECIMAL(2026.9);
 
-    EXPECT_THROW(CreatePrimaryScopePipelineExecutor(std::move(options)), std::runtime_error);
+    try {
+        CreatePrimaryScopePipelineExecutor(std::move(options));
+        FAIL() << "expected std::runtime_error";
+    } catch (const std::runtime_error &e) {
+        EXPECT_THAT(e.what(), testing::HasSubstr("no proper-motion columns"));
+    }
 }
 
 TEST(FactoryTest, MissingAttitudesThrows) {
