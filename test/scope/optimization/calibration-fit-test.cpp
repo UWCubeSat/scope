@@ -145,6 +145,45 @@ TEST_F(CalibrationFitTest, RecoversPrincipalPointOnWideField) {
     EXPECT_LT(WorstAttitudeError(result), DECIMAL(1e-9));
 }
 
+// Over a narrow field a principal point that is off looks almost exactly like
+// a pointing error (paper Eqs. 45-48): with the camera held fixed, the refined
+// attitudes absorb nearly all of a 5 px shift. Over the 6 mm lens's field they
+// cannot, which is why the principal point can be estimated here (the test
+// above) although the paper fixes it.
+TEST_F(CalibrationFitTest, PrincipalPointShiftIsAbsorbedOnlyOnNarrowField) {
+    const decimal shift = DECIMAL(5.0);
+    FitSettings attitudesOnly;
+    attitudesOnly.estimate.fill(false);
+    // The leftover is systematic, not outliers.
+    attitudesOnly.outlierThreshold = DECIMAL(0.0);
+
+    const auto leftover = [&](const CameraParameters &truth, int width, int height, const Catalog &catalog) {
+        const SyntheticScene scene = RandomScene(
+            truth, width, height, 6, found::ArcSecToRad(DECIMAL(30.0)), found::ArcSecToRad(DECIMAL(60.0)), &random_);
+        const CentroidObservations observations =
+            SimulateObservations(scene, catalog, kDefaultSearchMargin, DECIMAL(0.0), &random_);
+        CameraParameters shifted = truth;
+        shifted.principalX += shift;
+        shifted.principalY -= shift;
+
+        const CalibrationResult result = FitCalibration(observations, shifted, attitudesOnly);
+
+        EXPECT_TRUE(result.converged);
+        return result.residualRms;
+    };
+
+    // The paper's Monte Carlo camera without its distortion (20 x 16 degrees),
+    // under a denser sky so its small field still holds about 40 stars.
+    const CameraParameters paper = PinholeCamera(DECIMAL(7308.2), DECIMAL(7307.2), DECIMAL(1295.5), DECIMAL(1023.5));
+    const Catalog denseCatalog = RandomCatalog(6000, DECIMAL(6.0), &random_);
+    const decimal narrow = leftover(paper, kPaperSensorWidth, kPaperSensorHeight, denseCatalog);
+    const decimal wide = leftover(AsBuiltCamera(), kSensorWidth, kSensorHeight, catalog_);
+
+    // About 0.05 px is left on the narrow field and 0.36 px on the wide one.
+    EXPECT_LT(narrow, DECIMAL(0.02) * shift);
+    EXPECT_GT(wide, DECIMAL(0.04) * shift);
+}
+
 // With 0.15 px of centroid noise each parameter lands within a few of its
 // reported standard deviations, and the residual RMS is the noise level.
 TEST_F(CalibrationFitTest, NoisyFitIsWithinItsUncertainty) {
