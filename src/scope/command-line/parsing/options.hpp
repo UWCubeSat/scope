@@ -41,7 +41,7 @@ SCOPE_CLI_OPTION("outlier-threshold", decimal, outlierThreshold, 4, found::strto
 SCOPE_CLI_OPTION("max-iterations", int, maxIterations, 100, std::atoi(optarg), "Most Levenberg-Marquardt steps per fit (default 100)")  \
 SCOPE_CLI_OPTION("output-attitudes", std::string, outputAttitudesPath, std::string(""), std::string(optarg), "If given, write the refined attitudes here, in the --attitudes format")  \
 SCOPE_CLI_OPTION("output-residuals", std::string, outputResidualsPath, std::string(""), std::string(optarg), "If given, write a CSV here of each observation's measured and predicted pixel and whether the fit used it")  \
-SCOPE_CLI_OPTION("output-distortion-map", std::string, outputDistortionMapPath, std::string(""), std::string(optarg), "If given, write a CSV here of the fitted camera's distortion over the sensor: at each pixel u,v of a 32 px grid, the du,dv to add to a measured pixel to undistort it (needs a star image, for the sensor size)")  \
+SCOPE_CLI_OPTION("output-distortion-map", std::string, outputDistortionMapPath, std::string(""), std::string(optarg), "If given, write a CSV here of the fitted camera's distortion over the sensor: at each pixel u,v of a 32 px grid, the du,dv to add to a measured pixel to undistort it")  \
 
 // NOLINTEND
 

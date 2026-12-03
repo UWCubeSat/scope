@@ -49,8 +49,7 @@ class PrimaryScopePipelineExecutor : public found::PipelineExecutor {
      *
      * @pre ExecutePipeline has run.
      *
-     * @throws std::runtime_error if an output file cannot be written, or
-     *         --output-distortion-map is given without a star image.
+     * @throws std::runtime_error if an output file cannot be written.
      */
     void OutputResults() override;
 

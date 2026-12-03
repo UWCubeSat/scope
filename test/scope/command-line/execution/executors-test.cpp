@@ -122,7 +122,6 @@ TEST(ExecutorsTest, WritesDistortionMapOfFittedCamera) {
 
     RecalibrationOptions options;
     options.darkFrames = {MallocImage(kWidth, kHeight, dark)};
-    options.starImages = {MallocImage(kWidth, kHeight, dark)};
     options.outputDistortionMapPath = distortionMap.Path();
     PrimaryScopePipelineExecutor executor =
         MakeExecutor(std::move(options), {}, std::make_unique<FixedResultOptimization>(result));
@@ -153,7 +152,6 @@ TEST(ExecutorsTest, DistortionMapReportsPixelsThatCannotBeUndistorted) {
 
     RecalibrationOptions options;
     options.darkFrames = {MallocImage(kWidth, kHeight, dark)};
-    options.starImages = {MallocImage(kWidth, kHeight, dark)};
     options.outputDistortionMapPath = distortionMap.Path();
     PrimaryScopePipelineExecutor executor =
         MakeExecutor(std::move(options), {}, std::make_unique<FixedResultOptimization>(result));
@@ -173,19 +171,26 @@ TEST(ExecutorsTest, DistortionMapReportsPixelsThatCannotBeUndistorted) {
     EXPECT_THAT(csv, testing::EndsWith("\n63,63,,\n"));
 }
 
-// Without a star image there is no sensor size to map.
-TEST(ExecutorsTest, DistortionMapWithoutStarImagesThrows) {
-    std::vector<unsigned char> dark = FlatPixels(kWidth, kHeight, 10);
-    TempFile distortionMap("executors-no-sensor-distortion-map.csv", "");
+// The sensor size is the dark frame's, so the map needs no star image. The
+// frame is wider than it is tall, so a swapped width and height would show.
+TEST(ExecutorsTest, DistortionMapTakesSensorSizeFromDarkFrame) {
+    constexpr int kDarkHeight = 33;
+    std::vector<unsigned char> dark = FlatPixels(kWidth, kDarkHeight, 10);
+    TempFile distortionMap("executors-dark-frame-distortion-map.csv", "");
     RecalibrationOptions options;
-    options.darkFrames = {MallocImage(kWidth, kHeight, dark)};
+    options.darkFrames = {MallocImage(kWidth, kDarkHeight, dark)};
     options.outputDistortionMapPath = distortionMap.Path();
     PrimaryScopePipelineExecutor executor = MakeExecutor(std::move(options));
 
     testing::internal::CaptureStdout();
     executor.ExecutePipeline();
-    EXPECT_THROW(executor.OutputResults(), std::runtime_error);
-    testing::internal::GetCapturedStdout();
+    executor.OutputResults();
+    const std::string output = testing::internal::GetCapturedStdout();
+
+    // Columns 0, 32, 63; rows 0, 32. With nothing to fit, the map is the prior's.
+    EXPECT_THAT(output, testing::HasSubstr("distortion-map: max 0 px, rms 0 px over 6 grid points\n"));
+    EXPECT_EQ(ReadFile(distortionMap.Path()),
+              "u,v,du,dv\n0,0,0,0\n32,0,0,0\n63,0,0,0\n0,32,0,0\n32,32,0,0\n63,32,0,0\n");
 }
 
 TEST(ExecutorsTest, UnwritableOutputThrows) {

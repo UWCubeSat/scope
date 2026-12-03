@@ -34,8 +34,10 @@ namespace scope {
  */
 inline CameraParameters ProvideCameraParameters(const RecalibrationOptions &options) {
     // A zero focal length projects every star onto the principal point, so
-    // stage 2 would quietly find nothing.
-    if (!options.starImages.empty() && !(options.focalLengthX > DECIMAL(0.0) && options.focalLengthY > DECIMAL(0.0))) {
+    // stage 2 would quietly find nothing, and no pixel can be undistorted
+    // for the distortion map.
+    const bool focalLengthUsed = !options.starImages.empty() || !options.outputDistortionMapPath.empty();
+    if (focalLengthUsed && !(options.focalLengthX > DECIMAL(0.0) && options.focalLengthY > DECIMAL(0.0))) {
         throw std::runtime_error("--focal-length-x and --focal-length-y must be positive");
     }
 

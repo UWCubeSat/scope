@@ -82,6 +82,18 @@ TEST(ProvideCameraParametersTest, ZeroFocalLengthWithStarImagesThrows) {
     EXPECT_THROW(ProvideCameraParameters(options), std::runtime_error);
 }
 
+// The distortion map needs the focal lengths even when there is no star image.
+TEST(ProvideCameraParametersTest, ZeroFocalLengthWithDistortionMapThrows) {
+    RecalibrationOptions options;
+    options.focalLengthX = DECIMAL(100.0);
+    options.outputDistortionMapPath = "map.csv";
+
+    EXPECT_THROW(ProvideCameraParameters(options), std::runtime_error);
+
+    options.focalLengthY = DECIMAL(100.0);
+    EXPECT_NO_THROW(ProvideCameraParameters(options));
+}
+
 TEST(ProvideFitSettingsTest, DefaultsMatchFitSettings) {
     const FitSettings settings = ProvideFitSettings(RecalibrationOptions());
 

@@ -10,7 +10,6 @@
 #include <iostream>
 #include <memory>
 #include <sstream>
-#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -118,10 +117,6 @@ void PrimaryScopePipelineExecutor::ExecutePipeline() {
 
 void PrimaryScopePipelineExecutor::OutputResults() {
     const CalibrationResult &result = *this->pipeline_.GetProduct();
-    // The sensor size comes from the star images.
-    if (!this->options_.outputDistortionMapPath.empty() && this->options_.starImages.empty()) {
-        throw std::runtime_error("--output-distortion-map needs a star image to take the sensor size from");
-    }
 
     // Each parameter is labelled with its command-line flag.
     std::ostringstream text;
@@ -167,7 +162,9 @@ void PrimaryScopePipelineExecutor::OutputResults() {
         WriteResiduals(this->options_.outputResidualsPath, this->starStage_->GetProduct()->observations, result);
     }
     if (!this->options_.outputDistortionMapPath.empty()) {
-        const Image &sensor = this->options_.starImages.front();
+        // Every run has a dark frame, and stage 2 requires each star image to
+        // be the same size.
+        const Image &sensor = this->options_.darkFrames.front();
         std::cout << "    distortion-map: "
                   << WriteDistortionMap(this->options_.outputDistortionMapPath,
                                         result.camera,
