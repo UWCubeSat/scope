@@ -229,6 +229,10 @@ TEST(ExecutorsTest, PrintsCalibrationResult) {
                         found::Vec2(DECIMAL(9.0), DECIMAL(9.0))};
     result.inliers = {true, true, false};
     result.residualRms = DECIMAL(0.25);
+    result.residualStatistics.mean = DECIMAL(0.0625);
+    result.residualStatistics.standardDeviation = DECIMAL(0.25);
+    result.residualStatistics.skewness = DECIMAL(-0.5);
+    result.residualStatistics.kurtosis = DECIMAL(3.5);
     result.iterations = 7;
     // 10 arcsec about camera +z.
     result.alignmentCorrection =
@@ -261,6 +265,9 @@ TEST(ExecutorsTest, PrintsCalibrationResult) {
     EXPECT_THAT(output, testing::HasSubstr("p1: 0.03125 +/- 0\n"));
     EXPECT_THAT(output, testing::HasSubstr("p2: -0.015625 +/- 0\n"));
     EXPECT_THAT(output, testing::HasSubstr("residual-rms: 0.25 px over 2 observations (1 not used)\n"));
+    EXPECT_THAT(output,
+                testing::HasSubstr("residual-statistics: mean 0.0625 px, std 0.25 px, skewness -0.5, kurtosis 3.5 "
+                                   "(3 is gaussian)\n"));
     EXPECT_THAT(output, testing::HasSubstr("alignment-correction: 0 0 10 arcsec"));
     EXPECT_THAT(output,
                 testing::HasSubstr("as-prior: --focal-length-x 2543.125 --alpha 0.5 --focal-length-y 2541.75 "

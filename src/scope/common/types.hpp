@@ -43,6 +43,20 @@ struct CentroidObservations {
 };
 
 /**
+ * Summary statistics of residuals, with the u and v components pooled.
+ */
+struct ResidualStatistics {
+    /// Mean of the components, in pixels.
+    decimal mean = DECIMAL(0.0);
+    /// Population standard deviation of the components, in pixels.
+    decimal standardDeviation = DECIMAL(0.0);
+    /// Skewness of the components (zero for a symmetric distribution).
+    decimal skewness = DECIMAL(0.0);
+    /// Kurtosis of the components, not in excess (3 for a normal distribution).
+    decimal kurtosis = DECIMAL(0.0);
+};
+
+/**
  * The optimization stage's output. Default-constructed, it is an empty,
  * unconverged result.
  */
@@ -67,6 +81,11 @@ struct CalibrationResult {
     std::vector<bool> inliers;
     /// RMS of the inliers' residual u and v components pooled together, in pixels.
     decimal residualRms = DECIMAL(0.0);
+    /// Mean, standard deviation, skewness and kurtosis of the inliers'
+    /// residuals, the four numbers of the paper's Fig. 7. Outlier rejection
+    /// has clipped the tails, so the kurtosis is not comparable with one
+    /// computed over every star.
+    ResidualStatistics residualStatistics;
     /// Levenberg-Marquardt steps taken, over all outlier-rejection rounds.
     int iterations = 0;
     /// Whether the fit converged.

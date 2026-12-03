@@ -145,6 +145,48 @@ TEST_F(CalibrationFitTest, RecoversPrincipalPointOnWideField) {
     EXPECT_LT(WorstAttitudeError(result), DECIMAL(1e-9));
 }
 
+// Over a narrow field a principal point that is off looks almost exactly like
+// a pointing error (paper Eqs. 45-48): with the camera held fixed, the refined
+// attitudes absorb nearly all of a 5 px shift. Over the 6 mm lens's field they
+// cannot, which is why RecoversPrincipalPointOnWideField can estimate the
+// principal point although the paper fixes it. The two cameras here also
+// differ in distortion, but the field is what separates them: a pinhole with
+// the 6 mm lens's field leaves 0.49 px, and the paper's camera with its
+// distortion 0.05 px.
+TEST_F(CalibrationFitTest, PrincipalPointShiftIsAbsorbedOnlyOnNarrowField) {
+    const decimal shift = DECIMAL(5.0);
+    FitSettings attitudesOnly;
+    attitudesOnly.estimate.fill(false);
+    // The leftover is systematic, not outliers.
+    attitudesOnly.outlierThreshold = DECIMAL(0.0);
+
+    const auto leftover = [&](const CameraParameters &truth, int width, int height, const Catalog &catalog) {
+        const SyntheticScene scene = RandomScene(
+            truth, width, height, 6, found::ArcSecToRad(DECIMAL(30.0)), found::ArcSecToRad(DECIMAL(60.0)), &random_);
+        const CentroidObservations observations =
+            SimulateObservations(scene, catalog, kDefaultSearchMargin, DECIMAL(0.0), &random_);
+        CameraParameters shifted = truth;
+        shifted.principalX += shift;
+        shifted.principalY -= shift;
+
+        const CalibrationResult result = FitCalibration(observations, shifted, attitudesOnly);
+
+        EXPECT_TRUE(result.converged);
+        return result.residualRms;
+    };
+
+    // The paper's Monte Carlo camera without its distortion (20 x 16 degrees),
+    // under a denser sky so its small field still holds about 40 stars.
+    const CameraParameters paper = PinholeCamera(DECIMAL(7308.2), DECIMAL(7307.2), DECIMAL(1295.5), DECIMAL(1023.5));
+    const Catalog denseCatalog = RandomCatalog(6000, DECIMAL(6.0), &random_);
+    const decimal narrow = leftover(paper, kPaperSensorWidth, kPaperSensorHeight, denseCatalog);
+    const decimal wide = leftover(AsBuiltCamera(), kSensorWidth, kSensorHeight, catalog_);
+
+    // About 0.05 px is left on the narrow field and 0.36 px on the wide one.
+    EXPECT_LT(narrow, DECIMAL(0.02) * shift);
+    EXPECT_GT(wide, DECIMAL(0.04) * shift);
+}
+
 // With 0.15 px of centroid noise each parameter lands within a few of its
 // reported standard deviations, and the residual RMS is the noise level.
 TEST_F(CalibrationFitTest, NoisyFitIsWithinItsUncertainty) {
@@ -155,6 +197,10 @@ TEST_F(CalibrationFitTest, NoisyFitIsWithinItsUncertainty) {
     EXPECT_TRUE(result.converged);
     ExpectWithinSigmas(result, AsBuiltCamera(), DECIMAL(4.0));
     EXPECT_NEAR(result.residualRms, DECIMAL(0.15), DECIMAL(0.01));
+    // Gaussian noise has no skew and kurtosis 3. A few hundred components
+    // only pin those loosely.
+    EXPECT_NEAR(result.residualStatistics.skewness, DECIMAL(0.0), DECIMAL(0.4));
+    EXPECT_NEAR(result.residualStatistics.kurtosis, DECIMAL(3.0), DECIMAL(0.8));
 }
 
 TEST_F(CalibrationFitTest, FixedParametersKeepTheirPrior) {
@@ -276,6 +322,9 @@ TEST_F(CalibrationFitTest, RejectsOutliers) {
     }
     EXPECT_LT(cleanRejected, corrupted.size() / 100);
     EXPECT_NEAR(result.residualRms, DECIMAL(0.1), DECIMAL(0.01));
+    // The statistics leave the rejected observations out too: with them the
+    // spread would be over 1 px.
+    EXPECT_NEAR(result.residualStatistics.standardDeviation, DECIMAL(0.1), DECIMAL(0.01));
     EXPECT_NEAR(
         result.camera.focalLengthX, AsBuiltCamera().focalLengthX, DECIMAL(4.0) * result.uncertainty.focalLengthX);
 
@@ -334,6 +383,11 @@ TEST_F(CalibrationFitTest, ResidualsAreMeasuredMinusPredicted) {
         }
     }
     EXPECT_NEAR(result.residualRms, DECIMAL_SQRT(sum / DECIMAL(count)), DECIMAL(1e-12));
+    // The statistics are over the same inliers: rms^2 = std^2 + mean^2.
+    const ResidualStatistics &statistics = result.residualStatistics;
+    EXPECT_NEAR(statistics.standardDeviation * statistics.standardDeviation + statistics.mean * statistics.mean,
+                result.residualRms * result.residualRms,
+                DECIMAL(1e-12));
 }
 
 // With one round the fit is not repeated, so the outlier it finds is still used.

@@ -142,6 +142,10 @@ void PrimaryScopePipelineExecutor::OutputResults() {
         text << " (" << result.residuals.size() - inliers << " not used)";
     }
     text << "\n";
+    const ResidualStatistics &statistics = result.residualStatistics;
+    text << "    residual-statistics: mean " << FormatShort(statistics.mean) << " px, std "
+         << FormatShort(statistics.standardDeviation) << " px, skewness " << FormatShort(statistics.skewness)
+         << ", kurtosis " << FormatShort(statistics.kurtosis) << " (3 is gaussian)\n";
 
     const found::Vec3 alignment = CorrectionRotationVector(result.alignmentCorrection);
     text << "    alignment-correction: " << FormatShort(found::RadToArcSec(alignment.x())) << " "
