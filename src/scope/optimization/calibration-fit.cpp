@@ -20,6 +20,7 @@
 
 #include "scope/attitude/attitude.hpp"
 #include "scope/optimization/measurement-model.hpp"
+#include "scope/optimization/residual-statistics.hpp"
 #include "scope/projection/projection.hpp"
 
 namespace scope {
@@ -467,6 +468,13 @@ CalibrationResult FitCalibration(const CentroidObservations &observations,
     }
 
     result.residualRms = static_cast<decimal>(Rms(result.residuals, used));
+    std::vector<found::Vec2> usedResiduals;
+    for (std::size_t i = 0; i < used.size(); ++i) {
+        if (used[i]) {
+            usedResiduals.push_back(result.residuals[i]);
+        }
+    }
+    result.residualStatistics = ComputeResidualStatistics(usedResiduals);
     result.uncertainty = ParameterUncertainty(measured, used, state, *layout);
     result.alignmentCorrection = meanCorrection;
     return result;

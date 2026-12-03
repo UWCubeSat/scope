@@ -7,6 +7,8 @@
 #ifndef SRC_SCOPE_COMMON_TYPES_HPP_
 #define SRC_SCOPE_COMMON_TYPES_HPP_
 
+#include <cstddef>
+
 #include <array>
 #include <vector>
 
@@ -43,6 +45,23 @@ struct CentroidObservations {
 };
 
 /**
+ * Summary statistics of residuals, pooling the u and v components as the
+ * paper's Fig. 7 does.
+ */
+struct ResidualStatistics {
+    /// Number of residuals (stars); twice as many components are pooled.
+    std::size_t count = 0;
+    /// Mean of the components, in pixels.
+    decimal mean = DECIMAL(0.0);
+    /// Population standard deviation of the components, in pixels.
+    decimal standardDeviation = DECIMAL(0.0);
+    /// Skewness of the components (zero for a symmetric distribution).
+    decimal skewness = DECIMAL(0.0);
+    /// Kurtosis of the components, not in excess (3 for a normal distribution).
+    decimal kurtosis = DECIMAL(0.0);
+};
+
+/**
  * The optimization stage's output. Default-constructed, it is an empty,
  * unconverged result.
  */
@@ -67,6 +86,9 @@ struct CalibrationResult {
     std::vector<bool> inliers;
     /// RMS of the inliers' residual u and v components pooled together, in pixels.
     decimal residualRms = DECIMAL(0.0);
+    /// Mean, standard deviation, skewness and kurtosis of the inliers'
+    /// residuals, the four numbers of the paper's Fig. 7.
+    ResidualStatistics residualStatistics;
     /// Levenberg-Marquardt steps taken, over all outlier-rejection rounds.
     int iterations = 0;
     /// Whether the fit converged.

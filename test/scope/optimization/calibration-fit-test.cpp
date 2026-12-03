@@ -155,6 +155,11 @@ TEST_F(CalibrationFitTest, NoisyFitIsWithinItsUncertainty) {
     EXPECT_TRUE(result.converged);
     ExpectWithinSigmas(result, AsBuiltCamera(), DECIMAL(4.0));
     EXPECT_NEAR(result.residualRms, DECIMAL(0.15), DECIMAL(0.01));
+    // Gaussian noise: no mean, no skew, kurtosis 3.
+    EXPECT_NEAR(result.residualStatistics.mean, DECIMAL(0.0), DECIMAL(0.01));
+    EXPECT_NEAR(result.residualStatistics.standardDeviation, DECIMAL(0.15), DECIMAL(0.01));
+    EXPECT_NEAR(result.residualStatistics.skewness, DECIMAL(0.0), DECIMAL(0.3));
+    EXPECT_NEAR(result.residualStatistics.kurtosis, DECIMAL(3.0), DECIMAL(0.5));
 }
 
 TEST_F(CalibrationFitTest, FixedParametersKeepTheirPrior) {
@@ -334,6 +339,12 @@ TEST_F(CalibrationFitTest, ResidualsAreMeasuredMinusPredicted) {
         }
     }
     EXPECT_NEAR(result.residualRms, DECIMAL_SQRT(sum / DECIMAL(count)), DECIMAL(1e-12));
+    // The statistics are over the same inliers: rms^2 = std^2 + mean^2.
+    const ResidualStatistics &statistics = result.residualStatistics;
+    EXPECT_EQ(statistics.count, static_cast<std::size_t>(count / 2));
+    EXPECT_NEAR(statistics.standardDeviation * statistics.standardDeviation + statistics.mean * statistics.mean,
+                result.residualRms * result.residualRms,
+                DECIMAL(1e-12));
 }
 
 // With one round the fit is not repeated, so the outlier it finds is still used.
