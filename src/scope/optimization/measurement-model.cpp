@@ -5,6 +5,8 @@
 #include "common/decimal.hpp"
 #include "common/spatial/attitude-utils.hpp"
 
+#include "scope/projection/projection.hpp"
+
 namespace scope {
 
 MeasurementJacobian ComputeMeasurementJacobian(const found::Vec3 &eC, const CameraParameters &camera) {
@@ -46,18 +48,8 @@ MeasurementJacobian ComputeMeasurementJacobian(const found::Vec3 &eC, const Came
     // Distortion coefficients, by the chain rule.
     jacobian.camera.rightCols<5>() = dUdXd * dXdDxi;
 
-    // Derivatives of r^2, r^4 and r^6 with respect to (x, y).
-    const Eigen::Matrix<decimal, 1, 2> dR2(DECIMAL(2.0) * x, DECIMAL(2.0) * y);
-    const Eigen::Matrix<decimal, 1, 2> dR4 = DECIMAL(2.0) * r2 * dR2;
-    const Eigen::Matrix<decimal, 1, 2> dR6 = DECIMAL(3.0) * r4 * dR2;
-
     // dx'/dx: how distortion moves with the ideal point.
-    const found::Vec2 ideal(x, y);
-    found::Mat2 decentering;
-    decentering << DECIMAL(2.0) * p1 * y + DECIMAL(4.0) * p2 * x, DECIMAL(2.0) * p1 * x,
-                   DECIMAL(2.0) * p2 * y, DECIMAL(4.0) * p1 * y + DECIMAL(2.0) * p2 * x;
-    const found::Mat2 dXdDx = radial * found::Mat2::Identity() + ideal * (k1 * dR2 + k2 * dR4 + k3 * dR6) +
-                              decentering + found::Vec2(p2, p1) * dR2;
+    const found::Mat2 dXdDx = BrownDistortJacobian(found::Vec2(x, y), camera);
 
     // dx/de: the pinhole projection.
     Eigen::Matrix<decimal, 2, 3> dXdE;

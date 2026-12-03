@@ -21,6 +21,7 @@
 #include "scope/common/files.hpp"
 #include "scope/common/style.hpp"
 #include "scope/common/types.hpp"
+#include "scope/distortion/distortion.hpp"
 #include "scope/projection/projection.hpp"
 
 namespace scope {
@@ -32,6 +33,8 @@ namespace {
 constexpr int kOutputPrecision = 10;
 /// Significant digits printed for an uncertainty or an angle.
 constexpr int kShortPrecision = 3;
+/// Grid spacing of the --output-distortion-map samples, in pixels.
+constexpr int kDistortionMapSpacing = 32;
 
 /// The value to kShortPrecision significant digits.
 std::string FormatShort(decimal value) {
@@ -57,6 +60,22 @@ void WriteResiduals(const std::string &path,
              << "," << residual.y() << "," << (result.inliers[i] ? 1 : 0) << "\n";
     }
     WriteFile(path, text.str());
+}
+
+/// Writes the camera's distortion map over a width x height sensor as CSV and
+/// returns a one-line summary of it.
+std::string WriteDistortionMap(const std::string &path, const CameraParameters &camera, int width, int height) {
+    const std::vector<DistortionSample> map = ComputeDistortionMap(camera, width, height, kDistortionMapSpacing);
+    WriteFile(path, FormatDistortionMapCsv(map));
+
+    const DistortionSummary summary = SummarizeDistortionMap(map);
+    std::ostringstream text;
+    text << "max " << FormatShort(summary.maxMagnitude) << " px, rms " << FormatShort(summary.rmsMagnitude)
+         << " px over " << summary.validCount << " grid points";
+    if (summary.invalidCount > 0) {
+        text << " (" << summary.invalidCount << " could not be undistorted)";
+    }
+    return text.str();
 }
 
 }  // namespace
@@ -141,6 +160,17 @@ void PrimaryScopePipelineExecutor::OutputResults() {
     }
     if (!this->options_.outputResidualsPath.empty()) {
         WriteResiduals(this->options_.outputResidualsPath, this->starStage_->GetProduct()->observations, result);
+    }
+    if (!this->options_.outputDistortionMapPath.empty()) {
+        // Every run has a dark frame, and stage 2 requires each star image to
+        // be the same size.
+        const Image &sensor = this->options_.darkFrames.front();
+        std::cout << "    distortion-map: "
+                  << WriteDistortionMap(this->options_.outputDistortionMapPath,
+                                        result.camera,
+                                        sensor.width,
+                                        sensor.height)
+                  << std::endl;
     }
 }
 

@@ -1,7 +1,10 @@
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
 
+#include <iomanip>
 #include <memory>
+#include <optional>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -15,6 +18,7 @@
 #include "scope/command-line/execution/executors.hpp"
 #include "scope/command-line/parsing/options.hpp"
 #include "scope/common/style.hpp"
+#include "scope/distortion/distortion.hpp"
 #include "scope/noise-filter/noise-filter.hpp"
 #include "scope/optimization/calibration-fit.hpp"
 #include "scope/optimization/optimization.hpp"
@@ -69,12 +73,14 @@ TEST(ExecutorsTest, RunsPipelineAndWritesOutputs) {
     PaintStar(&star, kWidth, 40, 36);
     TempFile attitudes("executors-refined-attitudes.txt", "");
     TempFile residuals("executors-residuals.csv", "");
+    TempFile distortionMap("executors-distortion-map.csv", "");
 
     RecalibrationOptions options;
     options.darkFrames = {MallocImage(kWidth, kHeight, dark), MallocImage(kWidth, kHeight, dark)};
     options.starImages = {MallocImage(kWidth, kHeight, star)};
     options.outputAttitudesPath = attitudes.Path();
     options.outputResidualsPath = residuals.Path();
+    options.outputDistortionMapPath = distortionMap.Path();
     // Under identity attitude this direction projects to (40, 36).
     Catalog catalog;
     catalog.push_back(CatalogStar{found::Vec3(DECIMAL(0.08), DECIMAL(0.04), DECIMAL(1.0)).normalized(), 200, 17});
@@ -99,6 +105,92 @@ TEST(ExecutorsTest, RunsPipelineAndWritesOutputs) {
                 testing::StartsWith("image,star,measured_u,measured_v,predicted_u,predicted_v,residual_u,residual_v,"
                                     "inlier\n0,17,40,36,40,36,"));
     EXPECT_THAT(csv, testing::EndsWith(",0\n"));
+    // The prior has no distortion: a 3 x 3 grid of zero corrections.
+    EXPECT_THAT(output, testing::HasSubstr("distortion-map: max 0 px, rms 0 px over 9 grid points\n"));
+    EXPECT_EQ(ReadFile(distortionMap.Path()),
+              "u,v,du,dv\n0,0,0,0\n32,0,0,0\n63,0,0,0\n0,32,0,0\n32,32,0,0\n63,32,0,0\n0,63,0,0\n32,63,0,0\n"
+              "63,63,0,0\n");
+}
+
+// The map is of the fitted camera, not the prior.
+TEST(ExecutorsTest, WritesDistortionMapOfFittedCamera) {
+    CalibrationResult result;
+    result.camera = TestCamera();
+    result.camera.k1 = DECIMAL(-0.1);
+    std::vector<unsigned char> dark = FlatPixels(kWidth, kHeight, 10);
+    TempFile distortionMap("executors-fitted-distortion-map.csv", "");
+
+    RecalibrationOptions options;
+    options.darkFrames = {MallocImage(kWidth, kHeight, dark)};
+    options.outputDistortionMapPath = distortionMap.Path();
+    PrimaryScopePipelineExecutor executor =
+        MakeExecutor(std::move(options), {}, std::make_unique<FixedResultOptimization>(result));
+
+    testing::internal::CaptureStdout();
+    executor.ExecutePipeline();
+    executor.OutputResults();
+    testing::internal::GetCapturedStdout();
+
+    // Barrel distortion pulls the corner inward, so undistorting pushes it out.
+    const std::optional<found::Vec2> corner = UndistortPixel(found::Vec2{DECIMAL(0.0), DECIMAL(0.0)}, result.camera);
+    ASSERT_TRUE(corner.has_value());
+    EXPECT_LT(corner->x(), DECIMAL(-0.5));
+    std::ostringstream row;
+    row << std::setprecision(10) << "u,v,du,dv\n0,0," << corner->x() << "," << corner->y() << "\n";
+    EXPECT_THAT(ReadFile(distortionMap.Path()), testing::StartsWith(row.str()));
+}
+
+// A fit whose distortion folds back inside the sensor: k1 = -1 has no
+// preimage for distorted radii above 0.385, which the corners (0.44 and up)
+// are past and the edge midpoints (0.31 and 0.32) are not.
+TEST(ExecutorsTest, DistortionMapReportsPixelsThatCannotBeUndistorted) {
+    CalibrationResult result;
+    result.camera = TestCamera();
+    result.camera.k1 = DECIMAL(-1.0);
+    std::vector<unsigned char> dark = FlatPixels(kWidth, kHeight, 10);
+    TempFile distortionMap("executors-folding-distortion-map.csv", "");
+
+    RecalibrationOptions options;
+    options.darkFrames = {MallocImage(kWidth, kHeight, dark)};
+    options.outputDistortionMapPath = distortionMap.Path();
+    PrimaryScopePipelineExecutor executor =
+        MakeExecutor(std::move(options), {}, std::make_unique<FixedResultOptimization>(result));
+
+    testing::internal::CaptureStdout();
+    executor.ExecutePipeline();
+    executor.OutputResults();
+    const std::string output = testing::internal::GetCapturedStdout();
+
+    // The summary covers only the five points that have a correction.
+    EXPECT_THAT(output,
+                testing::HasSubstr("distortion-map: max 5.11 px, rms 4.29 px over 5 grid points "
+                                   "(4 could not be undistorted)\n"));
+    const std::string csv = ReadFile(distortionMap.Path());
+    EXPECT_THAT(csv, testing::StartsWith("u,v,du,dv\n0,0,,\n"));
+    EXPECT_THAT(csv, testing::HasSubstr("\n32,32,0,0\n"));
+    EXPECT_THAT(csv, testing::EndsWith("\n63,63,,\n"));
+}
+
+// The sensor size is the dark frame's, so the map needs no star image. The
+// frame is wider than it is tall, so a swapped width and height would show.
+TEST(ExecutorsTest, DistortionMapTakesSensorSizeFromDarkFrame) {
+    constexpr int kDarkHeight = 33;
+    std::vector<unsigned char> dark = FlatPixels(kWidth, kDarkHeight, 10);
+    TempFile distortionMap("executors-dark-frame-distortion-map.csv", "");
+    RecalibrationOptions options;
+    options.darkFrames = {MallocImage(kWidth, kDarkHeight, dark)};
+    options.outputDistortionMapPath = distortionMap.Path();
+    PrimaryScopePipelineExecutor executor = MakeExecutor(std::move(options));
+
+    testing::internal::CaptureStdout();
+    executor.ExecutePipeline();
+    executor.OutputResults();
+    const std::string output = testing::internal::GetCapturedStdout();
+
+    // Columns 0, 32, 63; rows 0, 32. With nothing to fit, the map is the prior's.
+    EXPECT_THAT(output, testing::HasSubstr("distortion-map: max 0 px, rms 0 px over 6 grid points\n"));
+    EXPECT_EQ(ReadFile(distortionMap.Path()),
+              "u,v,du,dv\n0,0,0,0\n32,0,0,0\n63,0,0,0\n0,32,0,0\n32,32,0,0\n63,32,0,0\n");
 }
 
 TEST(ExecutorsTest, UnwritableOutputThrows) {

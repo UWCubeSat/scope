@@ -44,7 +44,8 @@ class PrimaryScopePipelineExecutor : public found::PipelineExecutor {
     void ExecutePipeline() override;
     /**
      * Prints the calibration to standard output and writes the files that
-     * --output-attitudes and --output-residuals ask for.
+     * --output-attitudes, --output-residuals and --output-distortion-map ask
+     * for.
      *
      * @pre ExecutePipeline has run.
      *

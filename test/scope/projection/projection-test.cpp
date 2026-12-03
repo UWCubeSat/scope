@@ -154,6 +154,38 @@ TEST(BrownDistortTest, Decentering) {
     EXPECT_NEAR(distorted.y(), DECIMAL(0.2021), kTol);
 }
 
+// The analytic Jacobian (Eqs. 36-37) matches central differences of
+// BrownDistort, with every distortion term active.
+TEST(BrownDistortJacobianTest, MatchesFiniteDifferences) {
+    CameraParameters camera = PaperCamera();
+    // Exaggerate the decentering so its columns are not lost in the radial terms.
+    camera.p1 = DECIMAL(0.03);
+    camera.p2 = DECIMAL(-0.02);
+    const auto distort = [&](const found::Vec2 &ideal) {
+        return BrownDistort(ideal, camera.k1, camera.k2, camera.k3, camera.p1, camera.p2);
+    };
+    const decimal h = DECIMAL(1e-6);
+
+    for (const found::Vec2 &ideal : {found::Vec2{DECIMAL(0.1), DECIMAL(-0.15)},
+                                     found::Vec2{DECIMAL(-0.2), DECIMAL(0.05)},
+                                     found::Vec2{DECIMAL(0.0), DECIMAL(0.12)}}) {
+        const found::Mat2 jacobian = BrownDistortJacobian(ideal, camera);
+        for (int column = 0; column < 2; ++column) {
+            found::Vec2 offset = found::Vec2::Zero();
+            offset(column) = h;
+            const found::Vec2 numeric = (distort(ideal + offset) - distort(ideal - offset)) / (DECIMAL(2.0) * h);
+            EXPECT_NEAR(jacobian(0, column), numeric.x(), DECIMAL(1e-7));
+            EXPECT_NEAR(jacobian(1, column), numeric.y(), DECIMAL(1e-7));
+        }
+    }
+}
+
+// With no distortion, BrownDistort is the identity.
+TEST(BrownDistortJacobianTest, IdentityWithoutDistortion) {
+    const found::Mat2 jacobian = BrownDistortJacobian(found::Vec2{DECIMAL(0.3), DECIMAL(-0.2)}, CameraParameters());
+    EXPECT_TRUE(jacobian.isApprox(found::Mat2::Identity()));
+}
+
 // InSensorWithMargin accepts the inclusive lower edge and rejects the exclusive
 // upper edge and anything past the margin.
 TEST(InSensorWithMarginTest, EdgeBehavior) {
