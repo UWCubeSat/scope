@@ -104,6 +104,9 @@ void PrimaryScopePipelineExecutor::OutputResults() {
     text << std::setprecision(kOutputPrecision);
     text << "Calibration result:\n";
     text << "    converged: " << (result.converged ? "yes" : "no") << " after " << result.iterations << " iterations\n";
+    // Printed even at the default, so a run on real images that left the flag
+    // off shows it.
+    text << "    observation-epoch: " << this->options_.observationEpoch << "\n";
     for (int p = 0; p < kCameraParameterCount; ++p) {
         text << "    " << kCameraParameterNames[p] << ": " << result.camera.*kCameraParameterFields[p];
         if (result.estimated[p]) {

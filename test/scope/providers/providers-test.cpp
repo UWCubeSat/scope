@@ -169,6 +169,27 @@ TEST(ProvideAttitudesTest, ThrowsWhenStarImagesHaveNoAttitudes) {
     EXPECT_THROW(ProvideAttitudes(options), std::runtime_error);
 }
 
+TEST(ProvideCatalogTest, LoadsCatalog) {
+    RecalibrationOptions options;
+    options.catalogPath = kFixtureCatalog;
+
+    EXPECT_EQ(ProvideCatalog(options).size(), 7u);
+}
+
+// The error names the flag and the value, which LoadBsc's own check cannot.
+TEST(ProvideCatalogTest, RejectsEpochOutOfRange) {
+    RecalibrationOptions options;
+    options.catalogPath = kFixtureCatalog;
+    options.observationEpoch = DECIMAL(26.5);
+
+    try {
+        ProvideCatalog(options);
+        FAIL() << "expected std::runtime_error";
+    } catch (const std::runtime_error &e) {
+        EXPECT_STREQ(e.what(), "--observation-epoch must be a Julian year from 1900 to 2100, not 26.5");
+    }
+}
+
 // The catalog star at inertial +x is only on the sensor because the attitude
 // in the file turns +x onto the boresight.
 TEST(FactoryTest, BuildsExecutorThatUsesCatalogAndAttitudes) {
