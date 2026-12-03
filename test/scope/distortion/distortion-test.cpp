@@ -25,10 +25,7 @@ CameraParameters SmallPinholeCamera() {
 /// A camera whose radial distortion folds back at r = 1/sqrt(3), so that
 /// distorted radii above 2 / (3 sqrt(3)) ~ 0.385 have no preimage.
 CameraParameters FoldingCamera() {
-    CameraParameters camera = SmallPinholeCamera();
-    camera.focalLengthY = DECIMAL(100.0);
-    camera.principalX = DECIMAL(0.0);
-    camera.principalY = DECIMAL(0.0);
+    CameraParameters camera = PinholeCamera(DECIMAL(100.0), DECIMAL(100.0), DECIMAL(0.0), DECIMAL(0.0));
     camera.k1 = DECIMAL(-1.0);
     return camera;
 }
@@ -287,15 +284,15 @@ TEST(ComputeDistortionMapTest, BarrelCorrectionIsRadialAndOutward) {
     EXPECT_NEAR((*left - principal).norm(), (*right - principal).norm(), kPixelTol);
 }
 
-// Sanity check against TODO.md, which reads the real lens's datasheet as
-// putting stars 92 px off in the corners and 53 px off at the left and right
-// edges when distortion is ignored.
+// Sanity check against the real lens's datasheet: its distortion curve puts
+// stars 92 px off in the corners and 53 px off at the left and right edges
+// when distortion is ignored.
 TEST(ComputeDistortionMapTest, LensCornerCorrectionMatchesDatasheet) {
     const std::vector<DistortionSample> samples =
         ComputeDistortionMap(DatasheetCamera(), kSensorWidth, kSensorHeight, 100);
     const DistortionSummary summary = SummarizeDistortionMap(samples);
 
-    EXPECT_EQ(summary.invalidCount, 0u);
+    ASSERT_EQ(summary.invalidCount, 0u);
     EXPECT_NEAR(summary.maxMagnitude, DECIMAL(92.0), DECIMAL(1.0));
     const std::optional<found::Vec2> edge =
         UndistortPixel(found::Vec2{DECIMAL(0.0), DECIMAL(771.5)}, DatasheetCamera());

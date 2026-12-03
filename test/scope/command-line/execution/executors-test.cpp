@@ -141,6 +141,38 @@ TEST(ExecutorsTest, WritesDistortionMapOfFittedCamera) {
     EXPECT_THAT(ReadFile(distortionMap.Path()), testing::StartsWith(row.str()));
 }
 
+// A fit whose distortion folds back inside the sensor: k1 = -1 has no
+// preimage for distorted radii above 0.385, which the corners (0.44 and up)
+// are past and the edge midpoints (0.31 and 0.32) are not.
+TEST(ExecutorsTest, DistortionMapReportsPixelsThatCannotBeUndistorted) {
+    CalibrationResult result;
+    result.camera = TestCamera();
+    result.camera.k1 = DECIMAL(-1.0);
+    std::vector<unsigned char> dark = FlatPixels(kWidth, kHeight, 10);
+    TempFile distortionMap("executors-folding-distortion-map.csv", "");
+
+    RecalibrationOptions options;
+    options.darkFrames = {MallocImage(kWidth, kHeight, dark)};
+    options.starImages = {MallocImage(kWidth, kHeight, dark)};
+    options.outputDistortionMapPath = distortionMap.Path();
+    PrimaryScopePipelineExecutor executor =
+        MakeExecutor(std::move(options), {}, std::make_unique<FixedResultOptimization>(result));
+
+    testing::internal::CaptureStdout();
+    executor.ExecutePipeline();
+    executor.OutputResults();
+    const std::string output = testing::internal::GetCapturedStdout();
+
+    // The summary covers only the five points that have a correction.
+    EXPECT_THAT(output,
+                testing::HasSubstr("distortion-map: max 5.11 px, rms 4.29 px over 5 grid points "
+                                   "(4 could not be undistorted)\n"));
+    const std::string csv = ReadFile(distortionMap.Path());
+    EXPECT_THAT(csv, testing::StartsWith("u,v,du,dv\n0,0,,\n"));
+    EXPECT_THAT(csv, testing::HasSubstr("\n32,32,0,0\n"));
+    EXPECT_THAT(csv, testing::EndsWith("\n63,63,,\n"));
+}
+
 // Without a star image there is no sensor size to map.
 TEST(ExecutorsTest, DistortionMapWithoutStarImagesThrows) {
     std::vector<unsigned char> dark = FlatPixels(kWidth, kHeight, 10);
