@@ -35,9 +35,13 @@ fi
 # Write to a temporary file first so a failed download never leaves an empty
 # catalog behind or replaces a good one.
 fetch | grep -E '^[0-9]{3}\.[0-9]{6}' > "$out.tmp"
-if [ ! -s "$out.tmp" ]; then
+
+# V/50 lists 9096 stars with a position. Fewer means the reply was empty or cut
+# short.
+rows=$(wc -l < "$out.tmp" | tr -d ' ')
+if [ "$rows" -lt 9000 ]; then
     rm -f "$out.tmp"
-    echo "download-bsc.sh: no catalog rows received from $url" >&2
+    echo "download-bsc.sh: $rows catalog rows received from $url, expected about 9096" >&2
     exit 1
 fi
 

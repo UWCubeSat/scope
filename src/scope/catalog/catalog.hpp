@@ -32,8 +32,8 @@ using Catalog = std::vector<CatalogStar>;
 /// The epoch of the positions in the Yale Bright Star Catalog, as a Julian year.
 constexpr decimal kBscEpoch = DECIMAL(2000.0);
 
-/// The epochs LoadBsc accepts. Further from the catalog epoch than this, a
-/// straight-line proper motion is no longer a good model.
+/// The epochs LoadBsc accepts. The range is there to catch a mistyped epoch,
+/// not because the straight-line proper motion stops holding at its ends.
 constexpr decimal kMinCatalogEpoch = DECIMAL(1900.0);
 constexpr decimal kMaxCatalogEpoch = DECIMAL(2100.0);
 

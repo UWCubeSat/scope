@@ -83,11 +83,18 @@ TEST(LoadBscTest, ThrowsOnFileThatIsNotACatalog) {
     EXPECT_THROW(LoadBsc("test/fixtures/bright-star-catalog-empty.tsv"), std::runtime_error);
 }
 
-// A mistyped epoch is refused before it moves the stars by centuries.
+// A mistyped epoch is refused before it moves the stars by centuries. The
+// catalog has proper motions, so only the range check can refuse an epoch.
 TEST(LoadBscTest, ThrowsOnEpochOutOfRange) {
-    EXPECT_THROW(LoadBsc(kFixtureCatalog, DECIMAL(26.9)), std::runtime_error);
-    EXPECT_THROW(LoadBsc(kFixtureCatalog, DECIMAL(20261202.0)), std::runtime_error);
-    EXPECT_THROW(LoadBsc(kFixtureCatalog, std::numeric_limits<decimal>::quiet_NaN()), std::runtime_error);
+    TempFile file("catalog-epoch-range.tsv", "000.000000|+00.000000|1| | 6.00|+0.000|+1.000\n");
+
+    EXPECT_NO_THROW(LoadBsc(file.Path(), kMinCatalogEpoch));
+    EXPECT_NO_THROW(LoadBsc(file.Path(), kMaxCatalogEpoch));
+    EXPECT_THROW(LoadBsc(file.Path(), DECIMAL(1899.9)), std::runtime_error);
+    EXPECT_THROW(LoadBsc(file.Path(), DECIMAL(2100.1)), std::runtime_error);
+    EXPECT_THROW(LoadBsc(file.Path(), DECIMAL(26.9)), std::runtime_error);
+    EXPECT_THROW(LoadBsc(file.Path(), DECIMAL(20261202.0)), std::runtime_error);
+    EXPECT_THROW(LoadBsc(file.Path(), std::numeric_limits<decimal>::quiet_NaN()), std::runtime_error);
 }
 
 // Proper motion in declination moves a star on the equator straight north.
@@ -132,7 +139,7 @@ TEST(PropagateProperMotionTest, MovesGroombridge1830) {
 
     const decimal expected = DECIMAL_SQRT(DECIMAL(4.003) * DECIMAL(4.003) + DECIMAL(5.813) * DECIMAL(5.813)) * years;
     EXPECT_NEAR(SeparationArcSec(start, moved), expected, DECIMAL(0.01));
-    // The star moves on a great circle, so its eastward motion also raises its
+    // The star moves on a great circle, so its eastward motion also lowers its
     // declination slightly (by theta^2 tan(dec) / 2, about 0.02 arcsec here).
     EXPECT_NEAR(DecArcSec(moved) - DecArcSec(start), DECIMAL(-5.813) * years, DECIMAL(0.05));
 }
