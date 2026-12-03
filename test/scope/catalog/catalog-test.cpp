@@ -2,6 +2,7 @@
 
 #include <cstddef>
 
+#include <algorithm>
 #include <limits>
 #include <stdexcept>
 #include <string>
@@ -171,6 +172,25 @@ TEST(LoadBscTest, AppliesProperMotion) {
     EXPECT_EQ(later[1].name, 2);
     EXPECT_EQ(later[1].magnitude, 550);
     EXPECT_EQ(later[3].magnitude, 300);
+}
+
+// The committed catalog, the one scope reads by default, has proper motions
+// the loader can use: Groombridge 1830 (HR 4550, 7.058 arcsec/yr) is 189.86
+// arcseconds from its 2000 position by late 2026.
+TEST(LoadBscTest, MovesStarsOfTheCommittedCatalog) {
+    const Catalog atCatalogEpoch = LoadBsc("bright-star-catalog.tsv");
+    const Catalog later = LoadBsc("bright-star-catalog.tsv", DECIMAL(2026.9));
+
+    ASSERT_EQ(atCatalogEpoch.size(), 9096u);
+    ASSERT_EQ(later.size(), atCatalogEpoch.size());
+
+    const auto isGroombridge1830 = [](const CatalogStar &star) { return star.name == 4550; };
+    const auto start = std::find_if(atCatalogEpoch.begin(), atCatalogEpoch.end(), isGroombridge1830);
+    const auto moved = std::find_if(later.begin(), later.end(), isGroombridge1830);
+    ASSERT_NE(start, atCatalogEpoch.end());
+    ASSERT_NE(moved, later.end());
+
+    EXPECT_NEAR(SeparationArcSec(start->spatial, moved->spatial), DECIMAL(189.86), DECIMAL(0.01));
 }
 
 // A catalog downloaded before the proper-motion columns were added cannot be
