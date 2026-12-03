@@ -157,15 +157,15 @@ TEST(LoadBscTest, AppliesProperMotion) {
     EXPECT_EQ(later[3].magnitude, 300);
 }
 
-// A catalog downloaded before the proper-motion columns were added gives the
-// same stars at any epoch.
-TEST(LoadBscTest, OldCatalogIgnoresEpoch) {
-    const Catalog listed = LoadBsc(kFixtureCatalog);
-    const Catalog later = LoadBsc(kFixtureCatalog, DECIMAL(2026.8));
-
-    ASSERT_EQ(later.size(), listed.size());
-    for (std::size_t i = 0; i < listed.size(); ++i) {
-        EXPECT_EQ(later[i].spatial, listed[i].spatial);
+// A catalog downloaded before the proper-motion columns were added cannot be
+// moved to another epoch, and says so instead of returning the stars unmoved.
+TEST(LoadBscTest, OldCatalogRejectsAnotherEpoch) {
+    EXPECT_NO_THROW(LoadBsc(kFixtureCatalog, kBscEpoch));
+    try {
+        LoadBsc(kFixtureCatalog, DECIMAL(2026.8));
+        FAIL() << "expected std::runtime_error";
+    } catch (const std::runtime_error &e) {
+        EXPECT_NE(std::string(e.what()).find("no proper-motion columns"), std::string::npos) << e.what();
     }
 }
 

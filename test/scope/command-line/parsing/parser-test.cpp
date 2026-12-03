@@ -60,6 +60,8 @@ TEST_F(ParserTest, ParsesEveryFlag) {
                           "attitudes.txt",
                           "--catalog-path",
                           "catalog.tsv",
+                          "--catalog-epoch",
+                          "2026.5",
                           "--centroid-threshold",
                           "55",
                           "--magnitude-threshold",
@@ -92,6 +94,7 @@ TEST_F(ParserTest, ParsesEveryFlag) {
     EXPECT_EQ(options.p2, DECIMAL(-0.75));
     EXPECT_EQ(options.attitudesPath, "attitudes.txt");
     EXPECT_EQ(options.catalogPath, "catalog.tsv");
+    EXPECT_EQ(options.catalogEpoch, DECIMAL(2026.5));
     EXPECT_EQ(options.centroidThreshold, 55);
     EXPECT_EQ(options.magnitudeThreshold, DECIMAL(4.5));
     EXPECT_EQ(options.roiSize, 51);

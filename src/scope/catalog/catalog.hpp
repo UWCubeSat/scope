@@ -60,9 +60,9 @@ found::Vec3 PropagateProperMotion(decimal ra, decimal dec, decimal pmRaCosDec, d
  * arcseconds per year and pmRA already multiplied by cos(dec).
  *
  * The two proper-motion columns are optional, so a catalog downloaded before
- * they were added still loads; a star without them (or with them blank) is
- * left where the catalog puts it. Blank lines and lines starting with `#` are
- * skipped.
+ * they were added still loads at the catalog epoch; a star without them (or
+ * with them blank) is left where the catalog puts it. Blank lines and lines
+ * starting with `#` are skipped.
  *
  * @param path Path to the catalog file.
  * @param epoch The Julian year to move the stars to, such as 2026.8 for
@@ -71,7 +71,8 @@ found::Vec3 PropagateProperMotion(decimal ra, decimal dec, decimal pmRaCosDec, d
  * @return The parsed catalog.
  *
  * @throws std::runtime_error if the file cannot be opened, a line is not a
- *         catalog row, or no stars parse.
+ *         catalog row, no stars parse, or epoch is not kBscEpoch and no row
+ *         has proper motions.
  */
 Catalog LoadBsc(const std::string &path, decimal epoch = kBscEpoch);
 

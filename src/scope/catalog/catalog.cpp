@@ -51,6 +51,7 @@ Catalog LoadBsc(const std::string &path, decimal epoch) {
     const decimal years = epoch - kBscEpoch;
 
     Catalog catalog;
+    bool hasProperMotion = false;
     std::string line;
     int lineNumber = 0;
     while (std::getline(file, line)) {
@@ -78,6 +79,8 @@ Catalog LoadBsc(const std::string &path, decimal epoch) {
         if (fields < 7) {
             pmRaCosDec = 0.0;
             pmDec = 0.0;
+        } else {
+            hasProperMotion = true;
         }
 
         const found::Vec3 spatial = PropagateProperMotion(found::DegToRad(DECIMAL(raDeg)),
@@ -94,6 +97,13 @@ Catalog LoadBsc(const std::string &path, decimal epoch) {
 
     if (catalog.empty()) {
         throw std::runtime_error("LoadBsc: no stars parsed from catalog '" + path + "'");
+    }
+    // Asking for another epoch from a catalog that cannot provide it would
+    // quietly return the stars where they were in 2000.
+    if (years != DECIMAL(0.0) && !hasProperMotion) {
+        throw std::runtime_error("LoadBsc: catalog '" + path +
+                                 "' has no proper-motion columns, so its stars cannot be moved to another epoch; "
+                                 "refresh it with download-bsc.sh");
     }
 
     return catalog;

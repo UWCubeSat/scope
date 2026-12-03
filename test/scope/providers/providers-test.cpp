@@ -200,6 +200,16 @@ TEST(FactoryTest, MissingCatalogThrows) {
     EXPECT_THROW(CreatePrimaryScopePipelineExecutor(std::move(options)), std::runtime_error);
 }
 
+// The fixture catalog has no proper motions, so it only fails to load if the
+// epoch reaches the loader.
+TEST(FactoryTest, PassesCatalogEpochToTheLoader) {
+    RecalibrationOptions options;
+    options.catalogPath = kFixtureCatalog;
+    options.catalogEpoch = DECIMAL(2026.9);
+
+    EXPECT_THROW(CreatePrimaryScopePipelineExecutor(std::move(options)), std::runtime_error);
+}
+
 TEST(FactoryTest, MissingAttitudesThrows) {
     // No executor is built, so these stay owned by the test.
     std::vector<unsigned char> pixels = FlatPixels(kWidth, kHeight, 10);
