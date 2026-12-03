@@ -54,6 +54,14 @@ TEST(ComputeResidualStatisticsTest, ZeroWithoutSpread) {
     EXPECT_EQ(constant.standardDeviation, DECIMAL(0.0));
     EXPECT_EQ(constant.skewness, DECIMAL(0.0));
     EXPECT_EQ(constant.kurtosis, DECIMAL(0.0));
+
+    // 0.1 is not exactly representable, so the mean of three is an ulp off and
+    // the spread is rounding error, not exactly zero.
+    const ResidualStatistics rounded = ComputeResidualStatistics(
+        std::vector<found::Vec2>(3, found::Vec2{DECIMAL(0.1), DECIMAL(0.1)}));
+    EXPECT_NEAR(rounded.mean, DECIMAL(0.1), DECIMAL(1e-6));
+    EXPECT_EQ(rounded.skewness, DECIMAL(0.0));
+    EXPECT_EQ(rounded.kurtosis, DECIMAL(0.0));
 }
 
 }  // namespace scope

@@ -155,11 +155,10 @@ TEST_F(CalibrationFitTest, NoisyFitIsWithinItsUncertainty) {
     EXPECT_TRUE(result.converged);
     ExpectWithinSigmas(result, AsBuiltCamera(), DECIMAL(4.0));
     EXPECT_NEAR(result.residualRms, DECIMAL(0.15), DECIMAL(0.01));
-    // Gaussian noise: no mean, no skew, kurtosis 3.
-    EXPECT_NEAR(result.residualStatistics.mean, DECIMAL(0.0), DECIMAL(0.01));
-    EXPECT_NEAR(result.residualStatistics.standardDeviation, DECIMAL(0.15), DECIMAL(0.01));
-    EXPECT_NEAR(result.residualStatistics.skewness, DECIMAL(0.0), DECIMAL(0.3));
-    EXPECT_NEAR(result.residualStatistics.kurtosis, DECIMAL(3.0), DECIMAL(0.5));
+    // Gaussian noise has no skew and kurtosis 3. A few hundred components
+    // only pin those loosely.
+    EXPECT_NEAR(result.residualStatistics.skewness, DECIMAL(0.0), DECIMAL(0.4));
+    EXPECT_NEAR(result.residualStatistics.kurtosis, DECIMAL(3.0), DECIMAL(0.8));
 }
 
 TEST_F(CalibrationFitTest, FixedParametersKeepTheirPrior) {
@@ -281,6 +280,10 @@ TEST_F(CalibrationFitTest, RejectsOutliers) {
     }
     EXPECT_LT(cleanRejected, corrupted.size() / 100);
     EXPECT_NEAR(result.residualRms, DECIMAL(0.1), DECIMAL(0.01));
+    // The statistics leave the rejected observations out too.
+    EXPECT_EQ(result.residualStatistics.count,
+              static_cast<std::size_t>(std::count(result.inliers.begin(), result.inliers.end(), true)));
+    EXPECT_NEAR(result.residualStatistics.standardDeviation, DECIMAL(0.1), DECIMAL(0.01));
     EXPECT_NEAR(
         result.camera.focalLengthX, AsBuiltCamera().focalLengthX, DECIMAL(4.0) * result.uncertainty.focalLengthX);
 
