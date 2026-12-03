@@ -1,5 +1,8 @@
 #include <gtest/gtest.h>
 
+#include <cmath>
+
+#include <limits>
 #include <random>
 #include <vector>
 
@@ -62,6 +65,20 @@ TEST(ComputeResidualStatisticsTest, ZeroWithoutSpread) {
     EXPECT_NEAR(rounded.mean, DECIMAL(0.1), DECIMAL(1e-6));
     EXPECT_EQ(rounded.skewness, DECIMAL(0.0));
     EXPECT_EQ(rounded.kurtosis, DECIMAL(0.0));
+}
+
+// The fit gives a star with no prediction a NaN residual. Its statistics are
+// NaN throughout, not a NaN mean beside a zero skewness and kurtosis.
+TEST(ComputeResidualStatisticsTest, NaNResidualGivesNaN) {
+    const decimal nan = std::numeric_limits<decimal>::quiet_NaN();
+    const ResidualStatistics statistics = ComputeResidualStatistics(
+        {found::Vec2{DECIMAL(0.1), DECIMAL(-0.2)}, found::Vec2{nan, nan}, found::Vec2{DECIMAL(0.3), DECIMAL(0.1)}});
+
+    EXPECT_EQ(statistics.count, 3u);
+    EXPECT_TRUE(std::isnan(statistics.mean));
+    EXPECT_TRUE(std::isnan(statistics.standardDeviation));
+    EXPECT_TRUE(std::isnan(statistics.skewness));
+    EXPECT_TRUE(std::isnan(statistics.kurtosis));
 }
 
 }  // namespace scope

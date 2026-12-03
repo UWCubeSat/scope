@@ -45,8 +45,7 @@ struct CentroidObservations {
 };
 
 /**
- * Summary statistics of residuals, pooling the u and v components as the
- * paper's Fig. 7 does.
+ * Summary statistics of residuals, with the u and v components pooled.
  */
 struct ResidualStatistics {
     /// Number of residuals (stars); twice as many components are pooled.

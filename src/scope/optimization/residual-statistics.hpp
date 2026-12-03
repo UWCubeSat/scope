@@ -19,9 +19,9 @@ namespace scope {
  *
  * @param residuals Residuals [du, dv], in pixels.
  *
- * @return The statistics; all zeros if residuals is empty, and zero skewness
- *         and kurtosis if the components differ by no more than rounding
- *         error.
+ * @return The statistics; all zeros if residuals is empty, zero skewness and
+ *         kurtosis if the components differ by no more than rounding error,
+ *         and NaN for all four if any component is NaN.
  */
 ResidualStatistics ComputeResidualStatistics(const std::vector<found::Vec2> &residuals);
 

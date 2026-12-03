@@ -45,9 +45,10 @@ ResidualStatistics ComputeResidualStatistics(const std::vector<found::Vec2> &res
     m4 /= componentCount;
 
     statistics.standardDeviation = DECIMAL_SQRT(m2);
-    // A spread no larger than the mean's rounding error has no shape.
+    // A spread no larger than the mean's rounding error has no shape. Written
+    // so that a NaN spread is not taken for one: it gives NaN, not zero.
     const decimal roundingError = componentCount * std::numeric_limits<decimal>::epsilon() * largest;
-    if (statistics.standardDeviation > roundingError) {
+    if (!(statistics.standardDeviation <= roundingError)) {
         statistics.skewness = m3 / (m2 * statistics.standardDeviation);
         statistics.kurtosis = m4 / (m2 * m2);
     }

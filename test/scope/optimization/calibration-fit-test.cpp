@@ -148,8 +148,11 @@ TEST_F(CalibrationFitTest, RecoversPrincipalPointOnWideField) {
 // Over a narrow field a principal point that is off looks almost exactly like
 // a pointing error (paper Eqs. 45-48): with the camera held fixed, the refined
 // attitudes absorb nearly all of a 5 px shift. Over the 6 mm lens's field they
-// cannot, which is why the principal point can be estimated here (the test
-// above) although the paper fixes it.
+// cannot, which is why RecoversPrincipalPointOnWideField can estimate the
+// principal point although the paper fixes it. The two cameras here also
+// differ in distortion, but the field is what separates them: a pinhole with
+// the 6 mm lens's field leaves 0.49 px, and the paper's camera with its
+// distortion 0.05 px.
 TEST_F(CalibrationFitTest, PrincipalPointShiftIsAbsorbedOnlyOnNarrowField) {
     const decimal shift = DECIMAL(5.0);
     FitSettings attitudesOnly;
