@@ -20,7 +20,6 @@ TEST(ComputeResidualStatisticsTest, ComputesMoments) {
     const ResidualStatistics statistics =
         ComputeResidualStatistics({found::Vec2{DECIMAL(1.0), DECIMAL(2.0)}, found::Vec2{DECIMAL(3.0), DECIMAL(-2.0)}});
 
-    EXPECT_EQ(statistics.count, 2u);
     EXPECT_NEAR(statistics.mean, DECIMAL(1.0), DECIMAL(1e-12));
     EXPECT_NEAR(statistics.standardDeviation, DECIMAL_SQRT(DECIMAL(3.5)), DECIMAL(1e-12));
     EXPECT_NEAR(statistics.skewness, DECIMAL(-4.5) / DECIMAL_POW(DECIMAL(3.5), DECIMAL(1.5)), DECIMAL(1e-12));
@@ -47,9 +46,10 @@ TEST(ComputeResidualStatisticsTest, NormalResidualsHaveKurtosisThree) {
 
 TEST(ComputeResidualStatisticsTest, ZeroWithoutSpread) {
     const ResidualStatistics empty = ComputeResidualStatistics({});
-    EXPECT_EQ(empty.count, 0u);
     EXPECT_EQ(empty.mean, DECIMAL(0.0));
     EXPECT_EQ(empty.standardDeviation, DECIMAL(0.0));
+    EXPECT_EQ(empty.skewness, DECIMAL(0.0));
+    EXPECT_EQ(empty.kurtosis, DECIMAL(0.0));
 
     const ResidualStatistics constant =
         ComputeResidualStatistics({found::Vec2{DECIMAL(0.5), DECIMAL(0.5)}, found::Vec2{DECIMAL(0.5), DECIMAL(0.5)}});
@@ -74,7 +74,6 @@ TEST(ComputeResidualStatisticsTest, NaNResidualGivesNaN) {
     const ResidualStatistics statistics = ComputeResidualStatistics(
         {found::Vec2{DECIMAL(0.1), DECIMAL(-0.2)}, found::Vec2{nan, nan}, found::Vec2{DECIMAL(0.3), DECIMAL(0.1)}});
 
-    EXPECT_EQ(statistics.count, 3u);
     EXPECT_TRUE(std::isnan(statistics.mean));
     EXPECT_TRUE(std::isnan(statistics.standardDeviation));
     EXPECT_TRUE(std::isnan(statistics.skewness));

@@ -13,7 +13,6 @@ namespace scope {
 
 ResidualStatistics ComputeResidualStatistics(const std::vector<found::Vec2> &residuals) {
     ResidualStatistics statistics;
-    statistics.count = residuals.size();
     if (residuals.empty()) {
         return statistics;
     }

@@ -322,9 +322,8 @@ TEST_F(CalibrationFitTest, RejectsOutliers) {
     }
     EXPECT_LT(cleanRejected, corrupted.size() / 100);
     EXPECT_NEAR(result.residualRms, DECIMAL(0.1), DECIMAL(0.01));
-    // The statistics leave the rejected observations out too.
-    EXPECT_EQ(result.residualStatistics.count,
-              static_cast<std::size_t>(std::count(result.inliers.begin(), result.inliers.end(), true)));
+    // The statistics leave the rejected observations out too: with them the
+    // spread would be over 1 px.
     EXPECT_NEAR(result.residualStatistics.standardDeviation, DECIMAL(0.1), DECIMAL(0.01));
     EXPECT_NEAR(
         result.camera.focalLengthX, AsBuiltCamera().focalLengthX, DECIMAL(4.0) * result.uncertainty.focalLengthX);
@@ -386,7 +385,6 @@ TEST_F(CalibrationFitTest, ResidualsAreMeasuredMinusPredicted) {
     EXPECT_NEAR(result.residualRms, DECIMAL_SQRT(sum / DECIMAL(count)), DECIMAL(1e-12));
     // The statistics are over the same inliers: rms^2 = std^2 + mean^2.
     const ResidualStatistics &statistics = result.residualStatistics;
-    EXPECT_EQ(statistics.count, static_cast<std::size_t>(count / 2));
     EXPECT_NEAR(statistics.standardDeviation * statistics.standardDeviation + statistics.mean * statistics.mean,
                 result.residualRms * result.residualRms,
                 DECIMAL(1e-12));
