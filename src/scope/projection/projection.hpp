@@ -90,6 +90,20 @@ inline constexpr std::array<const char *, kCameraParameterCount> kCameraParamete
 found::Vec2 BrownDistort(const found::Vec2 &ideal, decimal k1, decimal k2, decimal k3, decimal p1, decimal p2);
 
 /**
+ * Whether radial distortion maps ideal radius to distorted radius one-to-one
+ * out to r^2, i.e. whether r * (1 + k1 r^2 + k2 r^4 + k3 r^6) increases on
+ * [0, r]. Past the first turning point the polynomial folds back, and stars
+ * from far outside the field would land on the sensor.
+ *
+ * @param r2 Squared radius of the undistorted point on the normalized image
+ *           plane.
+ * @param k1,k2,k3 Radial distortion coefficients.
+ *
+ * @return true iff the radial distortion has not folded back at or before r2.
+ */
+bool RadialDistortionIsMonotonic(decimal r2, decimal k1, decimal k2, decimal k3);
+
+/**
  * The Jacobian of BrownDistort with respect to the undistorted point,
  * d[x', y'] / d[x, y] (paper Eqs. 36-37).
  *

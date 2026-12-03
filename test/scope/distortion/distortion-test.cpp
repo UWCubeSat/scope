@@ -99,6 +99,23 @@ TEST(BrownUndistortTest, RejectsPointsPastTheFold) {
     EXPECT_NEAR(recovered->x(), ideal.x(), DECIMAL(1e-12));
 }
 
+// Just past the peak of the distorted radius (0.385), the start is still on
+// the near branch and it is an iterate that reaches the fold.
+TEST(BrownUndistortTest, RejectsWhenAnIterateReachesTheFold) {
+    EXPECT_FALSE(BrownUndistort(found::Vec2{DECIMAL(0.39), DECIMAL(0.0)}, FoldingCamera()).has_value());
+}
+
+// With k2 > 0 the polynomial turns back up after the fold. This distorted
+// radius is just above the near branch's peak (0.6), and Newton's method
+// steps over the fold to a root at r = 1.607 on the far branch, which is
+// not what any star within the field would have produced.
+TEST(BrownUndistortTest, RejectsRootsOnTheFarBranch) {
+    CameraParameters camera = SmallPinholeCamera();
+    camera.k1 = DECIMAL(-0.5);
+    camera.k2 = DECIMAL(0.1);
+    EXPECT_FALSE(BrownUndistort(found::Vec2{DECIMAL(0.6039), DECIMAL(0.0)}, camera).has_value());
+}
+
 // Too few iterations to converge gives no answer rather than a wrong one.
 TEST(BrownUndistortTest, ReportsNonConvergence) {
     const CameraParameters camera = DatasheetCamera();

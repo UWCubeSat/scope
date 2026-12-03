@@ -9,12 +9,6 @@
 
 namespace scope {
 
-namespace {
-
-/// Whether radial distortion maps ideal radius to distorted radius one-to-one
-/// out to r^2, i.e. whether r * (1 + k1 r^2 + k2 r^4 + k3 r^6) increases on
-/// [0, r]. Past the first turning point the polynomial folds back, and stars
-/// from far outside the field would land on the sensor.
 bool RadialDistortionIsMonotonic(decimal r2, decimal k1, decimal k2, decimal k3) {
     // The derivative with respect to r, as a cubic in s = r^2. It is 1 at
     // s = 0, so it stays positive up to r2 iff it is positive at r2 and at
@@ -39,8 +33,6 @@ bool RadialDistortionIsMonotonic(decimal r2, decimal k1, decimal k2, decimal k3)
     const auto foldsAt = [&](decimal s) { return s > DECIMAL(0.0) && s < r2 && slope(s) <= DECIMAL(0.0); };
     return !(a != DECIMAL(0.0) && foldsAt(q / a)) && !(q != DECIMAL(0.0) && foldsAt(c / q));
 }
-
-}  // namespace
 
 found::Vec2 BrownDistort(const found::Vec2 &ideal, decimal k1, decimal k2, decimal k3, decimal p1, decimal p2) {
     const decimal x = ideal.x();

@@ -38,7 +38,8 @@ constexpr int kDefaultUndistortIterations = 20;
  *
  * Where the distortion polynomial folds back on itself (the Jacobian's
  * determinant reaches zero), the inverse is not unique; such points are
- * rejected rather than mapped onto the far branch.
+ * rejected rather than mapped onto the far branch, by the same rule
+ * ProjectStarToPixel uses (RadialDistortionIsMonotonic).
  *
  * @param distorted Distorted point [x', y'] on the normalized image plane.
  * @param camera Supplies the distortion coefficients k1, k2, k3, p1 and p2;
@@ -46,8 +47,9 @@ constexpr int kDefaultUndistortIterations = 20;
  * @param maxIterations The most Newton steps to take.
  *
  * @return The undistorted point [x, y], or std::nullopt if an iterate reached
- *         a point where the Jacobian's determinant is not positive, or the
- *         method did not converge within maxIterations.
+ *         a point where the Jacobian's determinant is not positive, the
+ *         method converged past the fold, or it did not converge within
+ *         maxIterations.
  */
 std::optional<found::Vec2> BrownUndistort(const found::Vec2 &distorted,
                                           const CameraParameters &camera,

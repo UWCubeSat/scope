@@ -63,6 +63,11 @@ std::optional<found::Vec2> BrownUndistort(const found::Vec2 &distorted,
         ideal -= step;
 
         if (step.norm() <= kUndistortStepTolerance * (DECIMAL(1.0) + ideal.norm())) {
+            // A large step near the fold can jump clean over it and converge
+            // on the far branch, where the determinant is positive again.
+            if (!RadialDistortionIsMonotonic(ideal.squaredNorm(), camera.k1, camera.k2, camera.k3)) {
+                return std::nullopt;
+            }
             return ideal;
         }
     }
