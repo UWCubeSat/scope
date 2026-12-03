@@ -66,7 +66,7 @@ found::Vec3 PropagateProperMotion(decimal ra, decimal dec, decimal pmRaCosDec, d
  *
  * The two proper-motion columns are optional, so a catalog downloaded before
  * they were added still loads at the catalog epoch; a star without them (or
- * with them blank) is left where the catalog puts it. Blank lines and lines
+ * with both blank) is left where the catalog puts it. Blank lines and lines
  * starting with `#` are skipped.
  *
  * @param path Path to the catalog file.
@@ -77,8 +77,9 @@ found::Vec3 PropagateProperMotion(decimal ra, decimal dec, decimal pmRaCosDec, d
  * @return The parsed catalog.
  *
  * @throws std::runtime_error if epoch is out of range, the file cannot be
- *         opened, a line is not a catalog row, no stars parse, or epoch is
- *         not kBscEpoch and no row has proper motions.
+ *         opened, a line is not a catalog row or has only one readable
+ *         proper motion, no stars parse, or epoch is not kBscEpoch and no row
+ *         has proper motions.
  */
 Catalog LoadBsc(const std::string &path, decimal epoch = kBscEpoch);
 

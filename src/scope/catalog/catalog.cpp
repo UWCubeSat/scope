@@ -78,17 +78,28 @@ Catalog LoadBsc(const std::string &path, decimal epoch) {
 
         // Scan as double whatever the width of decimal, then narrow. Blank
         // proper-motion fields stop the scan early, as missing ones do.
-        const int fields = std::sscanf(line.c_str(), "%lf|%lf|%d|%c|%lf|%lf|%lf", &raDeg, &decDeg, &name, &multiple,
-                                       &vmag, &pmRaCosDec, &pmDec);
+        int afterMagnitude = 0;
+        const int fields = std::sscanf(line.c_str(), "%lf|%lf|%d|%c|%lf%n|%lf|%lf", &raDeg, &decDeg, &name, &multiple,
+                                       &vmag, &afterMagnitude, &pmRaCosDec, &pmDec);
         if (fields < 5) {
             throw std::runtime_error("LoadBsc: line " + std::to_string(lineNumber) + " of catalog '" + path +
                                      "' is not a catalog row");
         }
-        if (fields < 7) {
+        if (fields == 7) {
+            hasProperMotion = true;
+        } else {
+            // A row has both proper motions or neither: the columns missing,
+            // or both blank, which is how VizieR writes a value it lacks.
+            // One value, or text that is not a number, is damage, and reading
+            // it as no proper motion would quietly leave the star unmoved.
+            const bool blank =
+                line.find_first_not_of(" \t\r|", static_cast<std::size_t>(afterMagnitude)) == std::string::npos;
+            if (fields == 6 || !blank) {
+                throw std::runtime_error("LoadBsc: line " + std::to_string(lineNumber) + " of catalog '" + path +
+                                         "' has a proper motion that cannot be read");
+            }
             pmRaCosDec = 0.0;
             pmDec = 0.0;
-        } else {
-            hasProperMotion = true;
         }
 
         const found::Vec3 spatial = PropagateProperMotion(found::DegToRad(DECIMAL(raDeg)),

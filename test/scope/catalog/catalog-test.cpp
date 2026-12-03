@@ -201,6 +201,29 @@ TEST(LoadBscTest, ThrowsOnMalformedRow) {
     }
 }
 
+// A row with one proper motion, or with text where one should be, fails the
+// load rather than leaving the star quietly unmoved.
+TEST(LoadBscTest, ThrowsOnDamagedProperMotion) {
+    const char *const damagedRows[] = {
+        "090.000000|+00.000000|2| | 5.50|+1.000|      \n",
+        "090.000000|+00.000000|2| | 5.50|      |+1.000\n",
+        "090.000000|+00.000000|2| | 5.50|+1.000\n",
+        "090.000000|+00.000000|2| | 5.50|abc|def\n",
+        "090.000000|+00.000000|2| | 5.50|+1.000;-2.000\n",
+    };
+    for (const char *row : damagedRows) {
+        TempFile file("catalog-damaged-pm.tsv", std::string("000.000000|+00.000000|1| | 6.00|+0.000|+1.000\n") + row);
+
+        try {
+            LoadBsc(file.Path());
+            ADD_FAILURE() << "expected std::runtime_error for " << row;
+        } catch (const std::runtime_error &e) {
+            EXPECT_NE(std::string(e.what()).find("line 2"), std::string::npos) << e.what();
+            EXPECT_NE(std::string(e.what()).find("proper motion"), std::string::npos) << e.what();
+        }
+    }
+}
+
 TEST(LoadBscTest, ThrowsWhenOnlyComments) {
     TempFile file("catalog-comments.tsv", "# nothing here\n\n   \n");
     EXPECT_THROW(LoadBsc(file.Path()), std::runtime_error);
